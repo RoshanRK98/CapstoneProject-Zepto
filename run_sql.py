@@ -1,5 +1,6 @@
 import sqlite3, sys, glob, os
 import pandas as pd
+
 def main(sql_path, out_csv=None):
     con = sqlite3.connect(":memory:")
     for f in glob.glob("data/*.csv") + glob.glob("outputs/*.csv"):
@@ -8,5 +9,6 @@ def main(sql_path, out_csv=None):
     if out_csv:
         out.to_csv(out_csv, index=False)
     print(out.to_string(index=False, max_rows=40))
+
 if __name__ == "__main__":
     main(*sys.argv[1:])
