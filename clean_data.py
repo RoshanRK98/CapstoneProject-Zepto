@@ -14,12 +14,11 @@ def clean_data():
     df['sku_id'] = df['sku_id'].astype(str).str.strip().str.upper()
     print(f"After Rule 2 (standardize sku_id): Rows: {len(df)}, Distinct SKUs: {df['sku_id'].nunique()}")
     
-    # Rule 3: turn selling_price text into a whole number column price_inr
-    # Extracts digits ignoring symbols like ₹ or Rs.
-    df['price_inr'] = df['selling_price'].astype(str).str.replace(r'[^0-9]', '', regex=True).astype(int)
+    # Rule 3: turn selling_price text into a whole number and add '₹' symbol prefix
+    raw_digits = df['selling_price'].astype(str).str.replace(r'[^0-9]', '', regex=True).astype(int)
+    df['price_inr'] = '₹' + raw_digits.astype(str)
     
     # Rule 4: units_sold above 1,000 is an entry error: set it blank
-    # Ensure units_sold is numeric first
     df['units_sold'] = pd.to_numeric(df['units_sold'], errors='coerce')
     rule4_affected = len(df[df['units_sold'] > 1000])
     df.loc[df['units_sold'] > 1000, 'units_sold'] = np.nan
