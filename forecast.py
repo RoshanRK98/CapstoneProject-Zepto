@@ -3,108 +3,99 @@ import numpy as np
 import os
 
 def load_data():
-    demand = pd.read_csv('data/weekly_demand.csv')
-    calendar = pd.read_csv('data/calendar.csv')
-    sku_master = pd.read_csv('data/sku_master.csv')
-    return demand, calendar, sku_master
+    # Read datasets and parse prices
+    cal = pd.read_csv('data/calendar.csv')
+    sku = pd.read_csv('data/sku_master.csv')
+    wd = pd.read_csv('data/weekly_demand.csv')
+    return cal, sku, wd
 
-def get_baseline(demand, sku_id, origin_week):
-    """R2: Mean weekly_units of non-festive weeks among weeks W-12 to W-1."""
-    sub_df = demand[(demand['sku_id'] == sku_id) & 
-                    (demand['week_no'] >= origin_week - 12) & 
-                    (demand['week_no'] <= origin_week - 1)]
-    non_festive = sub_df[sub_df['is_festive_week'] == 0]
-    
-    if len(non_festive) >= 4:
-        return non_festive['weekly_units'].mean()
-    else:
-        return None
+def get_baseline(sku_id, origin_week, wd):
+    # R2 Baseline: Mean of non-festive weeks among weeks [W-12, W-1]
+    sub = wd[(wd['sku_id'] == sku_id) & (wd['week_no'] >= origin_week - 12) & (wd['week_no'] < origin_week)]
+    sub_non_festive = sub[sub['is_festive_week'] == 0]
+    # Must have at least 4 such weeks to qualify
+    if len(sub_non_festive) >= 4:
+        return sub_non_festive['weekly_units'].mean()
+    return None
 
-def get_festive_multipliers(demand, sku_master, origin_week):
-    """R4: Mean R3 ratio over all qualifying SKUs of that category and festive weeks <= origin."""
-    # 1. Qualify SKUs and calculate baseline for every festive week <= origin_week
+def get_multipliers(origin_week, wd, sku_master):
+    # R3 Festive ratio: weekly_units / baseline
+    # R4 Category Multiplier: Mean of ratios over qualifying SKUs in the category up to origin_week
     records = []
-    for sku_id in demand['sku_id'].unique():
-        sku_weeks = demand[(demand['sku_id'] == sku_id) & (demand['week_no'] <= origin_week)]
-        for idx, row in sku_weeks[sku_weeks['is_festive_week'] == 1].iterrows():
-            w = row['week_no']
-            baseline = get_baseline(demand, sku_id, w)
-            if baseline is not None and baseline > 0:
-                r3 = row['weekly_units'] / baseline
-                records.append({
-                    'sku_id': sku_id,
-                    'week_no': w,
-                    'festival_label': row['festival_label'],
-                    'r3': r3
-                })
+    for idx, row in sku_master.iterrows():
+        s_id = row['sku_id']
+        s_cat = row['category']
+        # Find festive weeks up to origin_week
+        s_wd = wd[(wd['sku_id'] == s_id) & (wd['week_no'] <= origin_week) & (wd['is_festive_week'] == 1)].copy()
+        for i, f_row in s_wd.iterrows():
+            w_no = f_row['week_no']
+            f_label = f_row['festival_label']
+            # Calculate baseline at that specific festive week W
+            base = get_baseline(s_id, w_no, wd)
+            if base is not None and base > 0:
+                ratio = f_row['weekly_units'] / base
+                records.append({'category': s_cat, 'festival_label': f_label, 'ratio': ratio})
     
     if not records:
-        return pd.DataFrame()
-        
-    df_r3 = pd.DataFrame(records)
-    df_r3 = df_r3.merge(sku_master, on='sku_id', how='left')
+        return pd.DataFrame(columns=['category', 'festival_label', 'multiplier'])
     
-    # Calculate mean R3 per (category, festival_label) pair
-    multipliers = df_r3.groupby(['category', 'festival_label'])['r3'].mean().reset_index()
-    multipliers.rename(columns={'r3': 'multiplier'}, inplace=True)
-    return multipliers
+    r_df = pd.DataFrame(records)
+    mult_df = r_df.groupby(['category', 'festival_label'])['ratio'].mean().reset_index()
+    mult_df.rename(columns={'ratio': 'multiplier'}, inplace=True)
+    return mult_df
 
-def make_forecast(origin):
-    demand, calendar, sku_master = load_data()
+def make_forecast(origin, cal, sku_master, wd):
+    # Baseline is determined at week origin + 1 (the next week context)
+    multipliers = get_multipliers(origin, wd, sku_master)
     
-    # Determine qualifying SKUs at origin
-    qualifying_skus = []
-    cold_start_skus = []
-    for sku_id in demand['sku_id'].unique():
-        baseline = get_baseline(demand, sku_id, origin + 1)
-        if baseline is not None:
-            qualifying_skus.append((sku_id, baseline))
-        else:
-            cold_start_skus.append(sku_id)
-            
-    multipliers = get_festive_multipliers(demand, sku_master, origin)
-    
-    # Forecast next 4 weeks: origin + 1 to origin + 4
-    forecast_weeks = calendar[(calendar['week_no'] >= origin + 1) & (calendar['week_no'] <= origin + 4)].copy()
-    forecast_weeks = forecast_weeks.drop_duplicates(subset=['week_no'])
-    
-    results = []
-    for sku_id, baseline in qualifying_skus:
-        cat = sku_master[sku_master['sku_id'] == sku_id]['category'].values[0]
-        price = demand[demand['sku_id'] == sku_id]['price_inr'].dropna().iloc[-1] # use latest price
+    forecast_records = []
+    for idx, row in sku_master.iterrows():
+        s_id = row['sku_id']
+        s_cat = row['category']
         
-        for idx, w_row in forecast_weeks.iterrows():
-            w_no = w_row['week_no']
-            w_start = w_row['week_start']
-            label = w_row['festival_label']
-            is_festive = w_row['is_festive_week']
+        # Baseline context is looking at W-12 to W-1 from W = origin + 1
+        base = get_baseline(s_id, origin + 1, wd)
+        if base is None:
+            # Cold-start SKU
+            continue
+        
+        # Extract raw price representation from weekly_demand
+        price_val = wd[wd['sku_id'] == s_id]['price_inr'].iloc[0]
+        price_num = int(price_val.replace('₹', ''))
+        
+        # Forecast horizon of 4 weeks: origin + 1 to origin + 4
+        for step in range(1, 5):
+            w_no = origin + step
+            cal_w = cal[cal['week_no'] == w_no].iloc[0]
+            w_start = cal_w['week_start']
+            f_label = cal_w['festival_label'] if pd.notna(cal_w['festival_label']) and cal_w['festival_label'] != '' else None
             
-            mult = 1.0
-            if is_festive == 1 and pd.notna(label):
-                match = multipliers[(multipliers['category'] == cat) & (multipliers['festival_label'] == label)]
-                if not match.empty:
-                    mult = match['multiplier'].values[0]
+            m = 1.0
+            if f_label:
+                sub_m = multipliers[(multipliers['category'] == s_cat) & (multipliers['festival_label'] == f_label)]
+                if not sub_m.empty:
+                    m = sub_m['multiplier'].iloc[0]
             
-            forecast_units = baseline * mult
-            value_inr = forecast_units * price
+            f_units = base * m
+            val_inr = f_units * price_num
             
-            results.append({
-                'sku_id': sku_id,
+            forecast_records.append({
+                'sku_id': s_id,
                 'week_no': w_no,
                 'week_start': w_start,
-                'festival_label': label if pd.notna(label) else '',
-                'baseline_units': baseline,
-                'multiplier': mult,
-                'forecast_units': forecast_units,
-                'price_inr': price,
-                'value_inr': value_inr
+                'festival_label': f_label,
+                'baseline_units': base,
+                'multiplier': m,
+                'forecast_units': f_units,
+                'price_inr': price_val,
+                'value_inr': f'₹{round(val_inr, 2)}'
             })
             
-    return pd.DataFrame(results), cold_start_skus
+    return pd.DataFrame(forecast_records)
 
 if __name__ == '__main__':
+    cal, sku, wd = load_data()
+    forecast_df = make_forecast(144, cal, sku, wd)
     os.makedirs('outputs', exist_ok=True)
-    fc_df, cold_skus = make_forecast(144)
-    fc_df.to_csv('outputs/forecast_next4w.csv', index=False)
-    print(f"Forecast generated. Row count: {len(fc_df)}")
-    print("Cold-start SKUs left out:", cold_skus)
+    forecast_df.to_csv('outputs/forecast_next4w.csv', index=False)
+    print("Forecast table successfully generated and saved to outputs/forecast_next4w.csv.")
