@@ -1,0 +1,8 @@
+metric,value
+relative_error_mean_mu,0.019203439075671142
+relative_error_sample_std_s,0.11149541506683144
+share_within_mu_plusminus_1s_pct,66.94444444444444
+share_within_mu_plusminus_2s_pct,96.94444444444444
+backtest_actuals_inside_95pct_band_pct,96.66666666666667
+band_lower_factor,0.8006724255446815
+band_upper_factor,1.237734452606661

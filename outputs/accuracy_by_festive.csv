@@ -1,0 +1,3 @@
+segment,n_rows,model_mape_pct,no_uplift_mape_pct
+Festive,150,10.391686740344968,28.173871125827482
+Non-festive,210,7.686212164109586,7.686212164109586

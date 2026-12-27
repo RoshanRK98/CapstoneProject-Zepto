@@ -1,0 +1,7 @@
+sku_id,category,week_no,festival_label,baseline_units,baseline_n_weeks,multiplier,predicted_units,actual_units,ape_pct,note
+SKU031,Sweets,143,Navratri,613.0,2,1.2475961048090614,764.7764122479546,886.0,13.682120513774878,Category multiplier includes weeks 143 and 144 for qualifying main SKUs.
+SKU031,Sweets,144,Navratri,613.0,2,1.2475961048090614,764.7764122479546,718.0,6.514820647347433,Category multiplier includes weeks 143 and 144 for qualifying main SKUs.
+SKU032,Sweets,143,Navratri,505.5,2,1.2475961048090614,630.6598309809805,804.0,21.559722514803422,Category multiplier includes weeks 143 and 144 for qualifying main SKUs.
+SKU032,Sweets,144,Navratri,505.5,2,1.2475961048090614,630.6598309809805,791.0,20.270564983441155,Category multiplier includes weeks 143 and 144 for qualifying main SKUs.
+SKU033,Diyas & Decor,143,Navratri,304.5,2,1.10803829614863,337.3976611772578,409.0,17.506684308738922,Category multiplier includes weeks 143 and 144 for qualifying main SKUs.
+SKU033,Diyas & Decor,144,Navratri,304.5,2,1.10803829614863,337.3976611772578,370.0,8.811442925065455,Category multiplier includes weeks 143 and 144 for qualifying main SKUs.

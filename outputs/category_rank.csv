@@ -1,0 +1,19 @@
+category,category_rank,sku_id,sku_name,four_week_value_inr,four_week_value_display,category_value_share_pct
+Beverages,1,SKU025,Rose Sharbat 750ml,1009204.85,₹1009204.85,30.52
+Beverages,2,SKU024,Coconut Water 200ml,860388.74,₹860388.74,26.02
+Beverages,3,SKU022,Filter Coffee 250g,760680.77,₹760680.77,23.0
+Diyas & Decor,1,SKU012,Rangoli Colour Set,1070670.31,₹1070670.31,37.12
+Diyas & Decor,2,SKU011,Clay Diya Pack of 12,878182.87,₹878182.87,30.45
+Diyas & Decor,3,SKU015,Torana Door Hanging,363876.34,₹363876.34,12.62
+Dry Fruits,1,SKU006,Almonds 500g,1938768.07,₹1938768.07,24.49
+Dry Fruits,2,SKU007,Cashews 500g,1894293.36,₹1894293.36,23.93
+Dry Fruits,3,SKU008,Raisins 500g,1609152.36,₹1609152.36,20.33
+Snacks,1,SKU016,Namkeen Mix 400g,1119986.19,₹1119986.19,36.65
+Snacks,2,SKU020,Masala Peanuts 200g,591581.14,₹591581.14,19.36
+Snacks,3,SKU018,Chakli 250g,475725.03,₹475725.03,15.57
+Staples,1,SKU029,Sugar 1kg,3449487.31,₹3449487.31,28.42
+Staples,2,SKU026,Sunflower Oil 1L,2982037.91,₹2982037.91,24.57
+Staples,3,SKU030,Ghee 500ml,2794611.32,₹2794611.32,23.03
+Sweets,1,SKU005,Rasgulla Tin 1kg,1582578.83,₹1582578.83,27.9
+Sweets,2,SKU004,Motichoor Ladoo 500g,1273620.09,₹1273620.09,22.46
+Sweets,3,SKU002,Soan Papdi 500g,1254076.05,₹1254076.05,22.11
